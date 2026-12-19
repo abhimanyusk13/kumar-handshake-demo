@@ -1,6 +1,6 @@
 // Draw the landscape at a low native resolution for crisp pixel edges.
 (()=>{
- const canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
+ const canvas=document.getElementById("scene"),ctx=canvas.getContext("2d");
  const bg=document.createElement("canvas"), ink="#17152e";
  let w,h,c,seed,stage=0,playing=false,ok=true,frame,start;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -11,6 +11,7 @@
  }
  function disc(x,y,r,color){for(let k=-r;k<=r;k++){let q=Math.round(Math.sqrt(r*r-k*k));box(x-q,y+k,2*q+1,1,color)}}
  function landscape(){
+  if(!canvas.clientWidth || !canvas.clientHeight)return;
   h=180;w=Math.max(210,Math.round(h*canvas.clientWidth/canvas.clientHeight));
   bg.width=canvas.width=w;bg.height=canvas.height=h;c=bg.getContext('2d');seed=523;
   const sky=c.createLinearGradient(0,0,0,110);
@@ -87,6 +88,7 @@
   c.restore();
  }
  function paint(now){
+  if(!w || !canvas.clientWidth)return;
   c=ctx;c.drawImage(bg,0,0);
   let t=Math.min(1,(now-start)/1550),x=w*.25;
   if(stage===0&&playing)x-=Math.min(28,w*.06)*(1-t)**2;

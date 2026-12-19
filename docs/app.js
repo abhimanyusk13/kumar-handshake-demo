@@ -69,7 +69,8 @@
     stop();render();
     if(context)el("context").showModal();else el("context").close();
   }
-  el("exchangeTab").onclick=()=>tab(false);el("frameworkTab").onclick=()=>tab(true);el("return").onclick=()=>tab(false);
+  el("exchangeTab").onclick=()=>tab(false);el("frameworkTab").onclick=()=>tab(true);el("return").onclick=()=>{tab(false);location.hash="sim"};
+  window.pauseHandshake=()=>{stop();render()};
   newTrial(0);
 })();
 

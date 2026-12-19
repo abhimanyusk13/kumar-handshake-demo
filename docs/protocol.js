@@ -55,9 +55,9 @@
   }
   function share(a,r,f) { return multiply(a,r).map((x,i)=>mod(x+2*f[i],Q)); }
   function reconcile(k,h) { return pack(k.map((x,i)=>mod(centered(x+h[i]*HALF),2)),1); }
-  function simulate(trial) {
+  function simulate(trial,vehicle="vehicle",station="rsu") {
     if(!Number.isSafeInteger(trial)||trial<0||trial>2147483647) throw Error("Invalid trial");
-    const a=publicA(), v=digest(enc.encode("fig2/vehicle")), r=digest(enc.encode("fig2/rsu"));
+    const a=publicA(), v=digest(enc.encode("fig2/"+vehicle)), r=digest(enc.encode("fig2/"+station));
     const vi=samples(trial,"ri"), rs=samples(trial,"rj");
     const x=share(a,vi,samples(trial,"fi")), y=share(a,rs,samples(trial,"fj"));
     const xi=pack(x,23), xj=pack(y,23);
@@ -77,3 +77,4 @@
   }
   if(typeof module==="object") module.exports={simulate}; else window.Handshake={simulate};
 })();
+
