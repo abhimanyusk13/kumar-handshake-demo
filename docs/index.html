@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#152f31"><title>Roadside handshake · Kumar protocol lab</title>
+<link rel="stylesheet" href="./style.css"></head>
+<body><header><div class="brand"><i class="logo" aria-hidden="true"><b></b><b></b><b></b></i>Kumar protocol lab</div>
+<a href="https://doi.org/10.1109/TCE.2026.3718168" target="_blank" rel="noopener">Read the paper ↗</a></header>
+<main><div class="title"><div><p class="kicker">Vehicle-to-infrastructure authentication</p><h1>The roadside handshake<span>.</span></h1>
+<p class="intro">Follow a vehicle and a roadside unit as they derive a shared session key.</p></div></div>
+<div class="tabs" role="group" aria-label="View"><button id="exchangeTab" aria-pressed="true">Handshake simulator</button><button id="frameworkTab" aria-pressed="false">Paper framework</button></div>
+<section id="sim"><div class="layout"><article class="diagram">
+<div class="scenehead"><span><i class="live"></i>Exchange view</span><span id="runId">TRIAL 01</span></div>
+<canvas id="scene" role="img" aria-label="Schematic of the vehicle communicating with the roadside unit; the direction changes with each message."></canvas>
+<div class="scenefoot"><span id="direction">Trusted authority · enrollment</span><span>Figure 2 reconstruction</span></div>
+</article>
+<article class="inspect"><div class="stepmeta"><span id="phase">Setup</span><span id="count">1 / 5</span></div>
+<h2 id="stepTitle">Enroll the participants</h2><p class="desc" id="desc"></p>
+<div class="fieldhead" id="fieldHead"></div><div id="fields"></div>
+<div class="insfoot" id="result"></div></article></div>
+<nav id="steps" aria-label="Protocol stages"></nav>
+<div class="controls"><div class="leftcontrols"><button id="play" class="primary">▶ &nbsp;Play exchange</button><button id="back" class="secondary">Previous</button><button id="next" class="secondary">Next</button></div><button id="new" class="secondary">New trial</button></div>
+<details id="technical"><summary>Inspect the reconstructed transcript</summary><div class="inside"><p>Sizes use the lab’s serialization of Figure 2. Message 3 includes the repeated vehicle pseudonym shown in the figure. The signed-handshake extension is outside this view.</p><div id="bytes"></div><p id="technicalHelp"></p></div></details>
+<p class="caption">Interactive reconstruction of Kumar et al., Figure 2 and Sections IV.D and IV.H. Message values are calculated locally from synthetic inputs. Animation speed is for teaching.</p>
+</section>
+<section id="context" hidden><article class="paper"><p class="kicker">Protocol architecture</p><h2>Where the handshake fits</h2><p>Four roles appear in the paper. The simulator focuses on the exchange between the two enrolled endpoints.</p>
+<div class="rolegrid">
+<div><h3>Trusted authority</h3><p>Registers the vehicle and roadside unit, assigns pseudonyms, and manages enrollment records. The demo starts with synthetic pseudonyms.</p></div>
+<div><h3>Vehicle</h3><p>Initiates the exchange with a fresh public value, checks the roadside unit’s tag, and sends a confirmation tag.</p></div>
+<div><h3>Roadside unit</h3><p>Provides its public value and a reconciliation hint. It checks the vehicle’s final tag and derives its own copy of the session key.</p></div>
+<div><h3>Permissioned edge ledger</h3><p>The authors propose logging sessions, distributing revocation status, and supporting handoff to the next roadside unit. These are separate from the three on-road messages.</p></div>
+</div><h3>What you can verify here</h3><p>Both sides independently derive the same key. The paper describes mutual authentication; this implementation verifies tag consistency and key agreement. It does not establish how the handshake binds each sender to a hardware enrollment credential.</p>
+<button class="primary" id="return">Open the simulator</button></article></section>
+<noscript>Enable JavaScript to run the protocol simulation.</noscript>
+</main><script src="./vendor/sha3.js"></script><script src="./protocol.js"></script><script src="./scene.js"></script><script src="./app.js"></script></body></html>
