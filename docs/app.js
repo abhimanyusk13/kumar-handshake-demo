@@ -2,7 +2,7 @@
   "use strict";
   const el=id=>document.getElementById(id);
   const stages=[
-    {name:"Enrollment",title:"Enroll the participants",phase:"Before the exchange",dir:"Trusted authority · enrollment",head:"Synthetic identities",
+    {name:"Enrollment",title:"Meet the two endpoints",phase:"Before the exchange",dir:"Trusted authority · enrollment",head:"Synthetic identities",
      text:"The trusted authority assigns a pseudonym to each participant. This trial starts with those two enrolled identities."},
     {name:"Vehicle hello",title:"The vehicle initiates",phase:"Message 1",dir:"Vehicle → roadside unit",head:"Message contents",
      text:"The vehicle generates a fresh lattice share. It sends the public share and its pseudonym to the roadside unit."},
@@ -24,12 +24,12 @@
   }
   const steps=stages.map((s,i)=>{
     const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Step "+(i+1)+": "+s.name);
-    const k=document.createElement("b");k.textContent=i===0?"SETUP":i===4?"KEY":"M"+i;b.append(k,s.name);
+    const k=document.createElement("b");k.textContent=i===0?"SETUP":i===4?"END":"M"+i;b.append(k,["Enroll","Request","Reply","Confirm","Key"][i]);
     b.onclick=()=>select(i);el("steps").append(b);return b;
   });
   function render(){
     const s=stages[step], m=data.messages, f=data.fields;
-    el("phase").textContent=s.phase;el("count").textContent=(step+1)+" / 5";el("stepTitle").textContent=s.title;
+    el("phase").textContent=s.phase;el("count").textContent="0"+(step+1)+" OF 05";el("stepTitle").textContent=s.title;
     el("direction").textContent=s.dir;el("desc").textContent=s.text;el("fieldHead").textContent=s.head;
     const rows=[
       [["Vehicle DID",shorten(data.vehicle)],["RSU DID",shorten(data.rsu)]],
@@ -43,7 +43,8 @@
       m[2].size+" bytes · vehicle tag "+(data.checks[1]?"matches":"differs"),
       data.matched?"Verified · both derived keys match":"Check failed · session rejected"];
     el("result").textContent=status[step];el("back").disabled=step===0;el("next").disabled=step===4;
-    el("play").textContent=timer?"Ⅱ   Pause":step===4?"↺   Replay exchange":"▶   Play exchange";
+    el("play").classList.toggle("running",!!timer);
+    el("play").textContent=timer?"Pause":step===4?"Replay":"Play exchange";
     el("runId").textContent="TRIAL "+String(data.trial);
     steps.forEach((b,i)=>{if(i===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
     const technical=[...m.slice(0,Math.min(3,step)).map((v,i)=>["M"+(i+1)+" · "+v.size+" bytes",v.hash])];
@@ -52,7 +53,7 @@
       const row=document.createElement("div");row.className="trow";const a=document.createElement("span"),b=document.createElement("code");
       a.textContent=label;b.textContent=value;row.append(a,b);return row;}));
     el("technicalHelp").textContent=step===0?"Advance to the first message to inspect its SHA3-256 digest.":"Shown values are SHA3-256 digests of the reconstructed bytes.";
-    window.updateScene(step,!!timer);
+    window.updateScene(step,!!timer,data.matched);
   }
   function stop(){if(timer)clearInterval(timer);timer=null;}
   function select(i){stop();step=Math.min(4,Math.max(0,i));render();}
@@ -61,14 +62,14 @@
   el("new").onclick=()=>{let seed;do{seed=crypto.getRandomValues(new Uint32Array(1))[0]&0x7fffffff;}while(seed===data.trial);newTrial(seed);};
   el("play").onclick=()=>{
     if(timer){stop();render();return;}if(step===4)step=0;
-    timer=setInterval(()=>{step++;if(step>=4||!data.checks[0]&&step===2||!data.checks[1]&&step===3)stop();render();},2100);
+    timer=setInterval(()=>{step++;if(step>=4||!data.checks[0]&&step===2||!data.checks[1]&&step===3)stop();render();},4300);
     render();
   };
   function tab(context){
-    stop();el("sim").hidden=context;el("context").hidden=!context;
-    el("exchangeTab").setAttribute("aria-pressed",String(!context));el("frameworkTab").setAttribute("aria-pressed",String(context));
-    render();
+    stop();render();
+    if(context)el("context").showModal();else el("context").close();
   }
   el("exchangeTab").onclick=()=>tab(false);el("frameworkTab").onclick=()=>tab(true);el("return").onclick=()=>tab(false);
   newTrial(0);
 })();
+
