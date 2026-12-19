@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10111e"><title>Roadside Lab · SUMO &amp; Kumar handshake</title>
-<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./traffic.css"></head>
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./traffic.css?v=live1"></head>
 <body>
 <header><strong><i></i>Roadside Lab</strong>
 <nav id="views" aria-label="Lab views"><a href="#traffic">SUMO map</a><a href="#sim">Handshake</a><a href="#load">Load tests</a><a href="#handoff">Handoffs</a></nav>
@@ -9,12 +9,28 @@
 <main>
 <section id="traffic" class="page">
 <div class="toolbar wrap">
-<h1>Corridor replay</h1>
+<h1>SUMO corridor</h1>
+<div class="modes" role="group" aria-label="Data source">
+<button id="replayMode" aria-pressed="true">Replay</button>
+<button id="liveMode" aria-pressed="false" disabled>Live</button>
+</div>
+<div class="presence"><span id="presence" role="status">Checking server…</span><button id="recheck" title="Check again" aria-label="Refresh server status">↻</button></div>
 <select id="run" aria-label="Traffic scenario">
 <option value="200">200 cars · SUMO</option>
 <option value="100">100 cars · ZIP run</option>
 </select>
-<div class="meta">SUMO 1.26 &nbsp; / &nbsp; 1 km &nbsp; / &nbsp; 2 lanes eastbound</div>
+<div class="meta" id="sourceNote">Recorded · 1 km · 2 lanes</div>
+<dialog id="connect">
+<form id="viewer" method="dialog" autocomplete="off">
+<small>Live session · 200 cars</small>
+<h2>Connect to the Mac</h2>
+<p>The first viewer starts one shared run. Enter the private code displayed on the host Mac.</p>
+<label for="pass">Viewer code</label>
+<input id="pass" autocomplete="off" type="password" required maxlength="32" autocapitalize="none" spellcheck="false">
+<div role="status" id="feedback"></div>
+<div class="line"><button type="button" id="dismiss">Cancel</button><button class="primary" id="join">Connect</button></div>
+</form>
+</dialog>
 </div>
 <div id="mapbox">
 <canvas id="map" role="img" aria-label="Two lanes of moving cars. Gold dots join R0. At 500 metres they turn cyan as they hand off to R1."></canvas>
@@ -23,7 +39,8 @@
 <div class="scale"><span>0 m</span><span>500 m · handoff</span><span>1 km</span></div>
 </div>
 <div class="wrap">
-<div class="playbar">
+<div id="broadcast" hidden><div><b id="streamStatus"></b><span id="liveTime"></span></div><button id="leave">Return to replay</button></div>
+<div id="player" class="playbar">
 <button id="toggle" class="primary">Play</button>
 <button id="reset">Restart</button>
 <input id="seek" aria-label="Simulation time in seconds" type="range" step="0.01" min="0" value="0">
@@ -41,9 +58,9 @@
 <div class="dash">
 <div>
 <div class="line"><h2>Handshake stats</h2><span id="scope" class="meta"></span></div>
-<table class="compare"><thead><tr><th>Linux replay</th><th>Baseline</th><th>Signed</th></tr></thead><tbody id="running"></tbody></table>
-<p class="note">Recorded CPU covers both endpoints. Completion adds simulated transport and queues. P95 is the time within which 95% finished.</p>
-<div class="local"><span>In this browser · median</span><b id="browserMedian">—</b></div>
+<table class="compare"><thead><tr><th id="provider">Linux replay</th><th>Baseline</th><th>Signed</th></tr></thead><tbody id="running"></tbody></table>
+<p id="timingNote" class="note">Recorded CPU covers both endpoints. Completion adds simulated transport and queues. P95 is the time within which 95% finished.</p>
+<div class="local"><span id="localTitle">In this browser · median</span><b id="browserMedian">—</b></div>
 <p class="note" id="localNote">Timing the Figure 2 key check on this device.</p>
 </div>
 <div>
@@ -53,20 +70,20 @@
 <div class="line inspect"><label for="vehicle">Inspect car</label>
 <select id="vehicle"></select></div>
 <div class="recordhead"><span>Car · RSU · time</span><span class="base">Baseline</span><span class="signed">Signed</span></div>
-<div id="record"></div><p class="note">Choose a dot to follow a car. Select its join or handoff row to jump to that exchange.</p>
+<div id="record"></div><p class="note" id="pickNote">Choose a dot to follow a car. Select its join or handoff row to jump to that exchange.</p>
 </div>
 </div>
 <div class="line chart-title"><h2>Completion time</h2><span class="note"><span class="base">Baseline</span> &nbsp; <span class="signed">Signed</span> · ms</span></div>
 <canvas id="plot" role="img" aria-label="Time per contact in milliseconds for baseline and signed exchanges, ordered by arrival."></canvas>
-<div class="line"><span class="note">Select a point to inspect a contact. Dimmed points show the rest of the run.</span><button id="csv">Export run CSV</button></div>
-<details><summary>Measurement details &amp; full run</summary>
+<div class="line"><span class="note" id="chartNote">Select a point to inspect a contact. Dimmed points show the rest of the run.</span><button id="csv">Export run CSV</button></div>
+<details class="replayOnly"><summary>Measurement details &amp; full run</summary>
 <div id="full"></div>
 <p class="note">The browser replays SUMO lane samples every 0.5 simulated seconds with interpolation between them. The two station icons illustrate coverage. Vehicles join on entry and switch at the first sample at or beyond 500 m. Positions and times are synthetic.</p>
 <p class="note">Each contact triggers a separate Figure 2 calculation in your browser using public test inputs. Key matches count these checks. The native lab times come from saved CPU profiles, with ML-DSA-44 in the signed extension. The network model uses two wired 100 Mb/s links. Reports and audit counts follow the validated native run, one verified report and two records per signed session. The replay groups them at the contact timestamp.</p></details>
-<details><summary>Mac mini · 200 paired exchanges</summary>
+<details class="replayOnly"><summary>Mac mini · 200 paired exchanges</summary>
 <p class="note">Separate NTL 11.6.0 run on the bundled 100-car trace. CPU milliseconds across both endpoints from the Mac run summary.</p>
 <table class="compare"><thead><tr><th>CPU time</th><th>Baseline</th><th>Signed</th></tr></thead><tbody><tr><th>Mean</th><td>0.248 ms</td><td>0.963 ms</td></tr><tr><th>Median</th><td>0.248 ms</td><td>0.910 ms</td></tr><tr><th>P95</th><td>0.257 ms</td><td>1.493 ms</td></tr></tbody></table></details>
-<footer>SUMO replay &nbsp; / &nbsp; Browser key checks &nbsp; / &nbsp; Recorded Linux timings</footer>
+<footer class="replayOnly">SUMO replay &nbsp; / &nbsp; Browser key checks &nbsp; / &nbsp; Recorded Linux timings</footer>
 </div>
 </section>
 <section id="load" class="page wrap study" hidden>
@@ -127,5 +144,5 @@
 </main><script src="./vendor/sha3.js"></script><script src="./protocol.js?v=200"></script><script src="./scene.js?v=200"></script><script src="./app.js?v=200"></script>
 <script src="./lab-data.js"></script><script src="./run200.js"></script>
 <script src="./tracks.js"></script><script src="./tracks200.js"></script>
-<script src="./map.js"></script><script src="./traffic.js"></script><script src="./studies.js"></script></body></html>
+<script src="./map.js?v=live1"></script><script src="./live.js?v=1"></script><script src="./traffic.js?v=live1"></script><script src="./studies.js"></script></body></html>
 

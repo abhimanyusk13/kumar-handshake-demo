@@ -144,3 +144,42 @@ details{border-bottom:0}
 #csv{min-width:106px}
 @media(max-width:620px){.recordhead,#record button,.local{font-size:12px}.totals span{padding:0 1px}}
 @media(max-width:365px){.recordhead,#record button{font-size:11px}.totals span{font-size:10px}}
+.modes,.presence,#broadcast,#broadcast>div{display:flex;align-items:center}
+.modes{background:#1c1e32;border-radius:5px;border:1px solid #42445c;padding:3px}
+.modes button{font:600 14px Arial;padding:7px 17px;border-radius:3px}
+.modes [aria-pressed=true]{background:var(--amber);color:#151523}
+#liveMode[aria-pressed=true]{background:var(--ice)}
+#liveMode:disabled{cursor:not-allowed;opacity:.6}
+.presence{font:13px Arial;color:#c0c3d6;gap:4px}
+#presence:before,#streamStatus:before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:1px}
+#presence.ready,#streamStatus{color:var(--ice)}
+#recheck{font:21px Arial;padding:4px 8px}
+#run{margin-left:auto}
+#sourceNote{margin-left:0}
+#broadcast{justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+#broadcast>div{gap:16px;flex-wrap:wrap}
+#liveTime{font:13px var(--mono);color:#cacde2}
+#leave{color:var(--amber);padding:8px 0;white-space:nowrap}
+#streamStatus.lost{color:#ffaf84}
+#connect{width:min(440px,92vw);padding:26px;background:#171a2e;border:1px solid #494f72;border-radius:8px}
+#connect h2{font-size:26px;margin:12px 0}
+#connect p{font-size:15px}
+#pass{width:100%;font:16px var(--mono);padding:10px;margin:5px 0 4px;background:#101121;border:1px solid #727895;border-radius:4px}
+#feedback{font-size:14px;color:var(--gold);min-height:28px;padding-bottom:10px}
+#join{min-width:124px}
+#connect label{font-size:14px}
+#traffic.streaming .replayOnly{display:none}
+#traffic.streaming #record button{opacity:1;cursor:default}
+#traffic.streaming #record button:hover{background:transparent}
+@media(max-width:1100px){#sourceNote{display:none}}
+@media(max-width:850px){.toolbar h1{display:none}.toolbar{gap:10px}.modes button{padding:7px 12px}}
+@media(max-width:620px){
+ .toolbar{display:grid;grid-template-columns:auto 1fr;gap:6px 4px}
+ .toolbar h1{display:block;grid-row:2;grid-column:1}
+ .modes{width:max-content}.presence{justify-self:end}
+ #run{grid-row:2;grid-column:2}
+ .toolbar.streaming-bar h1{display:none}
+ #broadcast>div{gap:5px;display:grid}
+ #liveTime{font-size:11px}#broadcast{font-size:12px}
+ #connect{padding:20px}
+}

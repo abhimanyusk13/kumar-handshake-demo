@@ -4,14 +4,20 @@ An interactive browser reconstruction of Figure 2 in B. S. Kumar et al., “Post
 
 ## Present the demo
 
-[Open Roadside Lab](https://abhimanyusk13.github.io/kumar-handshake-demo/). The site runs in the browser. You can also serve `docs` locally with `python3 -m http.server --directory docs`.
+[Open Roadside Lab](https://abhimanyusk13.github.io/kumar-handshake-demo/). Replay runs in the browser. Live connects to a manually enabled Mac session. You can also serve `docs` locally with `python3 -m http.server --directory docs`.
 
 * **SUMO map** starts with the 200-car experiment. Use the selector to switch to the archive’s 100-car run. Drag the clock, change speed or press End to see the totals. Choose a moving dot or a car in the fleet grid to inspect both contacts. The CSV button exports the complete selected run.
 * **Handshake** computes the three public messages from Figure 2 step by step. Select New trial to change the inputs.
 * **Load tests** shows transport delivery and report queueing in separate experiments. **Handoffs** compares repeating the signed exchange with the lab’s TLS-based resumption experiment. Both pages use saved data from the extended lab.
 * **Paper guide** explains the actors and what the reconstruction can demonstrate.
 
-## Where the numbers come from
+## Optional live presentation
+
+Follow [Mac setup](MAC_SETUP.md) once. Replay is the default. Live stays disabled when the server is offline. Launch the desktop command on the Mac, refresh the site, select **Live** and enter the temporary viewer code. One presenter and any other viewers share one run. Only the SUMO map and its measurements switch to live data. The other tabs remain independent.
+
+The Mac runs the synthetic 200-car corridor at a target of one simulated second per wall second. Every join and handoff triggers a native baseline handshake and the lab’s signed extension, a verified report and two audit entries. The ns-3 program consumes fresh CPU profiles for simultaneous contacts in each 500 ms step. The engine stops if a batch overlaps the next step or a check fails. Completion times include simulated wired transport and queueing. Host clock lag measures how far the stream has fallen behind target time. The live CSV contains only measured contacts received so far. A disconnected stream freezes with its last measurements until the viewer returns to Replay.
+
+## Where the replay numbers come from
 
 The road is the lab's synthetic 1 km, two-lane SUMO corridor (seed 7). Vehicles enter over time and hand off once at 500 m. Station icons indicate service regions. The map interpolates between 0.5 s samples. The original 100-car positions were regenerated with SUMO 1.26.0 and all 200 contact times matched the archived trace. The new 200-car run uses the same scenario and has 400 contacts. Vehicles that exit stay visible in the fleet grid.
 
