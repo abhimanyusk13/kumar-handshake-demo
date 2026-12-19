@@ -7,7 +7,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1]).resolve()
-sys.path.insert(0, str(root / "tools"))
+lab = root if (root / "tools/mobility.py").is_file() else Path(__file__).resolve().parents[1] / "lab"
+sys.path.insert(0, str(lab / "tools"))
 import mobility
 
 count = int(sys.argv[2]) if len(sys.argv)>2 else 100
@@ -32,12 +33,13 @@ events = mobility.sumo_trace(count, 7)
 source = root / "results/paired/events.csv"
 if count==200:
     source = root/"run200/events.csv"
-    source.parent.mkdir(exist_ok=True)
-    with source.open("w",newline="") as stream:
-        writer = csv.writer(stream,lineterminator="\n")
-        writer.writerow(["time_ms","vehicle","rsu","event"])
-        for t,vid,rsu,event in events:
-            writer.writerow([t, f"v{vid}",rsu,event])
+    if not source.exists():
+        source.parent.mkdir(exist_ok=True)
+        with source.open("x",newline="") as stream:
+            writer = csv.writer(stream,lineterminator="\n")
+            writer.writerow(["time_ms","vehicle","rsu","event"])
+            for t,vid,rsu,event in events:
+                writer.writerow([t, f"v{vid}",rsu,event])
 with source.open() as src:
     expected = [(int(r["time_ms"]),int(r["vehicle"][1:]),r["rsu"],r["event"]) for r in csv.DictReader(src)]
 if events != expected:
@@ -48,5 +50,5 @@ for start, encoded in tracks.values():
     parts.append(struct.pack("<HH", start, len(encoded)//2)+encoded)
 payload = base64.b64encode(b"".join(parts)).decode()
 out = Path(__file__).resolve().parents[1] / ("docs/tracks.js" if count==100 else "docs/tracks200.js")
-out.write_text('// SUMO 1.26.0, 500 ms samples. See tools/export_tracks.py.\nwindow.SUMO_TRACKS'+('200' if count==200 else '')+' = "'+payload+'";\n')
+out.write_text('// SUMO, 500 ms samples. See tools/export_tracks.py.\nwindow.SUMO_TRACKS'+('200' if count==200 else '')+' = "'+payload+'";\n')
 print(len(events), 'events matched,',len(payload),'encoded bytes, end',max(f+len(t)//2 for f,t in tracks.values())/2)

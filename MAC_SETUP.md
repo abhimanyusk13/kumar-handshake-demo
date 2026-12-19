@@ -1,20 +1,21 @@
 # Run Roadside Lab from a Mac mini
 
-**One-time setup for Codex CLI.** Build the private dependencies, verify the real engine locally and create a manual launcher. Finish with the server and tunnel stopped. Do not start a public tunnel, write to GitHub or install any service during setup.
+**One-time setup for Codex CLI.** Build the native dependencies, verify the real engine locally and create a manual launcher. Finish with the server and tunnel stopped. Do not start a public tunnel, write to GitHub or install any service during setup.
 
 ## Prepare a local working area
 
 1. Use a fresh private directory such as `~/RoadsideLive`. Use the main branch of [kumar-handshake-demo](https://github.com/abhimanyusk13/kumar-handshake-demo). A [ZIP of main](https://github.com/abhimanyusk13/kumar-handshake-demo/archive/refs/heads/main.zip) works if local Git lacks SHA-256 repository support. Run the commands below in its extracted project root.
-2. Look in the current lab folder and Downloads for `Kumar-Vehicular-Lab-Extended.zip` or an extracted lab with `src/session.hpp`, `tools/mobility.py`, `tools/ns3_replay.cpp`, `tests/ns3_check.py` and the Makefile. Copy the source to a separate, stable local directory outside the public project. Preserve existing results. Use this working copy's absolute path as `LAB`. If the original lab lacks the required files, ask for the extended archive. Keep the lab private.
+2. The source is included in `lab/`. Use this copy for a fresh setup. Keep the working directory in a stable location so the launcher can find the compiled programs. Preserve other copies and keep locally generated keys, captures and databases private.
 3. Check the Apple command line tools, Homebrew, Python 3.12, OpenSSL 3.5+ with ML-DSA, NTL, GMP, pkg-config, GitHub CLI and cloudflared. Install missing dependencies only. Homebrew formulae include `python@3.12 openssl@3 ntl gmp pkgconf gh cloudflared`. Use an isolated Python environment. No global pip changes, login items, launchd, cron, network port forwarding or DNS changes.
 4. Check `pkg-config --exists ns3-internet ns3-point-to-point ns3-traffic-control`. Reuse a compatible native ns-3 if available. Otherwise build [ns-3.44](https://www.nsnam.org/releases/ns-3-44/) in a separate user-writable prefix with CMake and C++20. Enable internet, point-to-point and traffic-control with their dependencies. Disable tests and examples for this build. Use its installed pkg-config directory on `PKG_CONFIG_PATH`. Set the executable's library rpath to the local install if required, so it also works from a new Terminal. Keep the build native to Apple Silicon.
 
 ## Build and verify
 
-Set `LAB` in the current shell before continuing. Use a new virtual environment and a clean lab working copy. The pinned packages target CPython 3.12 on Apple Silicon.
+Run from the repository root. Use a new virtual environment and a clean lab working copy. The pinned packages target CPython 3.12 on Apple Silicon.
 
 ```sh
 set -e
+LAB="$PWD/lab"
 unset SUMO_HOME PYTHONPATH PYTHONHOME
 "$(brew --prefix python@3.12)/bin/python3.12" -m venv .venv
 source .venv/bin/activate

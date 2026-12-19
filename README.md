@@ -31,29 +31,70 @@ The browser recomputes counts, means and nearest-rank percentiles for contacts t
 
 The new native run used Linux x86-64, NTL 11.5.1, OpenSSL 3.5.10, GCC 14.2 and ns-3 3.44. CPU times include both cryptographic endpoints. The ns-3 paired replay adds simulated transport and queues on two 100 Mb/s wired links. The transport-only replay omits CPU. Signed exchanges use the lab's ML-DSA-44 extension. The separate Mac mini table transcribes the supplied NTL 11.6.0 summary. Hardware and individual samples differ across runs. These results describe synthetic experiments and cannot predict wireless road performance.
 
-## Refresh the data
+## How to reproduce the implementation
 
-The public project includes the exported data, tests and conversion scripts. Regeneration requires the separate extracted extended lab, the native dependencies listed above and its compiled `bin/lab` and `bin/ns3-replay`. Set `LAB` to the absolute path of that working copy. Use a fresh directory for the new run. The commands below write to `$LAB/run200`. Rerunning the native experiment changes CPU measurements.
+The [native source](lab/), [synthetic SUMO corridor](lab/scenarios/corridor.csv) and [experiment scripts](experiments/) are included. Everything below works locally without running a public server. Use a clean checkout or [download the source ZIP](https://github.com/abhimanyusk13/kumar-handshake-demo/archive/refs/heads/main.zip). Run commands from the repository root. Keep generated data outside the repository.
+
+### Reconstruct the three messages
+
+1. The vehicle sends a fresh lattice share and a test pseudonym to the roadside unit (RSU). The first message occupies 1,504 bytes.
+2. The RSU returns its share, reconciliation hint, tag and pseudonym in 1,600 bytes. The vehicle uses its own secret input and the hint to check the tag.
+3. The vehicle returns its pseudonym and confirmation tag in 64 bytes. The RSU checks the tag. The lab checks the two locally derived keys for equality. No key is sent over the simulated link.
+
+[Figure 2 arithmetic](lab/src/fig2.hpp) and [browser arithmetic](docs/protocol.js) implement this flow. [Native sessions](lab/src/session.hpp) also implement a separate test variant with ML-DSA-44 signatures on messages two and three. A signed report follows a successful exchange. The in-process log records the authentication and the report. [Identity code](lab/src/identity.hpp) models noisy device readings in software.
+
+### Check saved data without native dependencies
+
+Use a current Node.js release and Python 3.12. The JavaScript tests use the bundled browser implementation. The Python queue tests need only the standard library.
 
 ```sh
-python3 tools/export_tracks.py "$LAB" 100
-python3 tools/export_tracks.py "$LAB" 200
-(
-  cd "$LAB" || exit 1
-  set -e
-  bin/lab --test
-  bin/lab --trace run200/events.csv >run200/profile.csv 2>run200/replay.txt
-  python3 tools/queues.py --trace run200/events.csv --profile run200/profile.csv --output run200/policies.csv --seed 7
-  for mode in baseline signed; do
-    bin/ns3-replay run200/events.csv "$mode" >"run200/${mode}_transport.csv"
-    bin/ns3-replay run200/events.csv "$mode" run200/profile.csv >"run200/${mode}_paired.csv"
-  done
-  python3 -c 'from tools.run import summarize,Path; p=Path("run200"); summarize(p,p/"events.csv",p/"profile.csv",True)'
-)
-python3 tools/export_lab.py "$LAB"
-node tests/traffic.cjs
 node tests/check.cjs
+node tests/traffic.cjs
+node tests/live_ui.cjs
+python3 -B -m unittest discover -s tests -p 'test_*.py'
 ```
+
+### Reproduce the handoff experiment
+
+Kumar et al. §IV.F(d) describes reusing authentication state. This lab tests one concrete interpretation. Two RSU processes share an SQLite event log. Both arms start with a signed join. At R1 one arm repeats that exchange, while the other uses an OpenSSL TLS 1.3 external PSK and X25519MLKEM768. Each endpoint derives the PSK from an earlier session. The trusted transfer between stations is modeled in memory. The experiment checks revocation, expiry and session state before committing a new session. It does not implement distributed consensus.
+
+The independent [matched-load study](experiments/matched_load.py) asks how long R1 can spend retrieving prior session metadata before a fresh signed exchange has lower p95 latency. It requires Make, C++17, Python 3.12 and OpenSSL 3.5+ with ML-DSA and the hybrid TLS group. It uses reference polynomial arithmetic. No NTL, SUMO, ns-3, tunnel or Mac is needed for this study.
+
+```sh
+make -C lab continuity-test
+OUT="$(mktemp -d)"
+python3 experiments/matched_load.py --collect "$OUT/pilot" --csv "$OUT/summary.csv"
+python3 experiments/matched_load.py --read "$OUT/pilot"
+```
+
+Five seeds (7 through 11) each supply paired host service times for 250 vehicles. Every tenth vehicle is revoked. The analysis replays the same per-car timings and decisions as ten groups of 25 and one group of 250. The vehicles in a group arrive over 25 ms. Groups are 2 s apart. The 30 s trip time is synthetic. These are separate from the 200-car SUMO demonstration.
+
+The extra metadata read costs 0, 1, 2, 5 or 10 ms. Every arrival in the resumption arm incurs that cost, including a subsequent denial. The blocking case starts the read when the station is free. Other cases start reads as slots become available, with 1, 2, 4 or 8 slots. A single station processes requests in the original arrival order. A completed lookup cannot grant access. Denials consume service but are excluded from the latency and deadline denominators. For each seed the two goals are lower p95 than fresh authentication and at least as many accepted vehicles finishing within the illustrative 100 ms target. Reported medians are across the five independent run summaries. The model holds admission outcomes and CPU demands fixed. It does not measure a real context server, radio or consensus network. Host service timings vary by machine and run.
+
+An additional sensitivity check uses a different assumption. [handoff_budget.py](experiments/handoff_budget.py) adds a cost only to successful resumptions. It compares blocking with ideal unlimited overlap on three traces. Run it separately to avoid mixing the two models.
+
+```sh
+OUT="$(mktemp -d)"
+make -C lab continuity-suite RUN_ROOT="$OUT"
+python3 experiments/handoff_budget.py --lab "$OUT"
+```
+
+### Build the traffic experiments
+
+Add NTL, GMP, a C++20 compiler, pkg-config and an installed ns-3 (tested with 3.44) providing internet, point-to-point and traffic-control. Install Python dependencies from [backend/requirements.txt](backend/requirements.txt) inside an activated virtual environment. Use a fresh output directory. The complete run executes the native checks, generates the 100- and 200-car measurements, runs the load sweep and tests the handoff implementation. Simulation needs no GitHub authentication.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+OUT="$(mktemp -d)"
+make -C lab reproduce RUN_ROOT="$OUT"
+bash backend/build-worker.sh "$PWD/lab" "$PWD/lab/bin/live-worker"
+python tests/live_backend.py
+python backend/selftest.py "$PWD/lab"
+```
+
+The [SUMO generator](lab/tools/mobility.py) creates the mobility trace. [ns-3 replay](lab/tools/ns3_replay.cpp) injects measured costs at four stages in each exchange. [Report queues](lab/tools/queues.py) compare verification at the RSU, at the edge and under a queue threshold. [The live engine](backend/engine.py) instead runs SUMO in-process and processes new contacts at each step. Browser exports in `docs/` are unchanged by these commands. Regenerating browser data with `tools/export_lab.py` and `tools/export_tracks.py` is a separate publishing step.
 
 ## GitHub Pages
 
@@ -63,7 +104,7 @@ In repository **Settings → Pages**, choose **Deploy from a branch**, branch **
 
 The browser evaluates the reconstructed Figure 2 message flow and Section IV.H key derivation with n = 512, q = 7,557,773 and beta = 3.192. Public sampling and byte encoding follow our lab reference. Step 13 of Figure 2 repeats the vehicle pseudonym in message 3, which the prose in Section IV.D omits. The demo uses the figure's format. The SHA3-256 message and key digests for three deterministic trials were compared with the lab's C++ and independent Python implementations. These are lab test vectors. The paper supplies no author-generated vectors for this comparison.
 
-The enrollment stage illustrates pre-enrolled pseudonyms. The calculated checks verify matching tags and a shared key. They do not validate a physical fingerprint or prove binding to the long-term enrollment credential. Post-session signatures, revocation and ledger-assisted handoff are described as paper context. The separate lab's signed and TLS handoff extensions are outside the browser simulation. All trial data are public teaching examples; playback speed has no relation to measured CPU or network latency.
+The enrollment stage illustrates pre-enrolled pseudonyms. The calculated checks verify matching tags and a shared key. They do not validate a physical fingerprint or prove binding to the long-term enrollment credential. Post-session signatures, revocation and ledger-assisted handoff are described as paper context. The separate lab's signed and TLS handoff extensions are outside the browser simulation. All trial data are public teaching examples. Playback speed has no relation to measured CPU or network latency.
 
 ## Checks and dependencies
 

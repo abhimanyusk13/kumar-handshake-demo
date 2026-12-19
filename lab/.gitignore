@@ -1,0 +1,16 @@
+# Source and the synthetic corridor only. Ignore binaries, output folders,
+# caches, databases, environment files, local captures and credentials.
+*
+!/.gitignore
+!/Makefile
+!/src/
+!/src/*.cpp
+!/src/*.hpp
+!/tools/
+!/tools/*.py
+!/tools/ns3_replay.cpp
+!/tests/
+!/tests/*.py
+!/tests/identity_test.cpp
+!/scenarios/
+!/scenarios/corridor.csv
