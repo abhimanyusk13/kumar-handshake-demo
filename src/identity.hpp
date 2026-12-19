@@ -132,7 +132,7 @@ inline Key recover(const Credential& c, int noise) {
 }
 } // namespace detail
 
-inline Credential enroll(const std::string& label, const Response* measured = nullptr) {
+inline Credential enroll(const std::string& label) {
     Credential c;
     c.label = label;
     c.did.resize(did_bytes);
@@ -141,7 +141,6 @@ inline Credential enroll(const std::string& label, const Response* measured = nu
                   RAND_priv_bytes(input.bytes.data(), int(input.bytes.size())) == 1 &&
                   RAND_priv_bytes(c.simulated_device.data(), int(c.simulated_device.size())) == 1,
                   "Enrollment randomness unavailable");
-    if (measured) c.simulated_device = *measured;
     c.helper = c.simulated_device;
     for (int pos = 0; pos < material_bits * repetitions; ++pos) {
         const int i = pos / repetitions;

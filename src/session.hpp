@@ -46,8 +46,8 @@ struct PublicEntry { Bytes key; Role role; bool revoked=false; };
 class Authority {
     std::map<Bytes,PublicEntry> directory;
 public:
-    Credential issue(const std::string& label, Role role, const identity::Response* measured = nullptr) {
-        auto c=identity::enroll(label, measured);
+    Credential issue(const std::string& label, Role role) {
+        auto c=identity::enroll(label);
         require(directory.emplace(c.did, PublicEntry{c.public_key,role}).second,"duplicate registration");
         return c;
     }
@@ -161,16 +161,9 @@ void baseline(const Context& c,const Credential& v_id,const Credential& r_id,Mea
 enum class Fault {none,rsu_sig,vehicle_sig,wrong_vehicle_key,wrong_rsu_key};
 // Signed M2 = original M2 || ML-DSA-44 signature on role, M1 and original M2.
 // Signed M3 = original M3 || signature on role, M1, signed M2 and original M3.
-struct PeerKeys {
-    Bytes client, server;
-    ~PeerKeys() {
-        OPENSSL_cleanse(client.data(), client.size());
-        OPENSSL_cleanse(server.data(), server.size());
-    }
-};
 Session exchange(Context& c,const Credential& vehicle,const Credential& rsu,
                  uint64_t time,bool handoff,Measurements& timing,int noise=0,
-                 Fault fault=Fault::none, PeerKeys* local_keys=nullptr) {
+                 Fault fault=Fault::none) {
     const model::Setup setup{c.a,vehicle.did,rsu.did};
     model::Vehicle v;
     model::RoadsideUnit r;
@@ -208,7 +201,6 @@ Session exchange(Context& c,const Credential& vehicle,const Credential& rsu,
     timing.vehicle_ms=(t1-t0)+(t3-t2);
     timing.rsu_ms=(t2-t1)+(t4-t3);
     // In-process correctness guard only. No session key travels between actors.
-    if (local_keys) { local_keys->client = v.sk; local_keys->server = r.sk; }
     OPENSSL_cleanse(v.sk.data(),v.sk.size());
     OPENSSL_cleanse(r.sk.data(),r.sk.size());
     auto start=cpu_ms();
